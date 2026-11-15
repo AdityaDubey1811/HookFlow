@@ -8,6 +8,8 @@ import java.util.List;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
+import java.time.OffsetDateTime;
+import java.util.List;
 public interface DeliveryRepository extends JpaRepository<Delivery,UUID>{
     List<Delivery> findByStatusAndNextAttemptAtLessThanEqual(
             DeliveryStatus status,
@@ -41,5 +43,9 @@ public interface DeliveryRepository extends JpaRepository<Delivery,UUID>{
     """)
     List<Delivery> findWithEventAndEndpointByIdIn(
             @Param("ids") List<UUID> ids
+    );
+    List<Delivery> findByStatusAndProcessingStartedAtLessThanEqual(
+            DeliveryStatus status,
+            OffsetDateTime cutoffTime
     );
 }

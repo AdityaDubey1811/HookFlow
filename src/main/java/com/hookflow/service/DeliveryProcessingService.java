@@ -9,8 +9,12 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import com.hookflow.service.WebhookDeliveryService;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 public class DeliveryProcessingService {
+    private static final Logger log =
+            LoggerFactory.getLogger(DeliveryProcessingService.class);
     private final DeliveryRepository deliveryRepository;
     private final WebhookDeliveryService webhookDeliveryService;
     public DeliveryProcessingService(DeliveryRepository deliveryRepository,WebhookDeliveryService webhookDeliveryService){
@@ -53,8 +57,31 @@ public class DeliveryProcessingService {
     public void processBatch(int batchSize) {
         List<Delivery> deliveries =
                 fetchAndMarkReadyDeliveries(batchSize);
+        log.info("Claimed {} deliveries for processing", deliveries.size());
         for (Delivery delivery : deliveries) {
-            webhookDeliveryService.deliverAndMarkSuccess(delivery);
+            try {
+                webhookDeliveryService.deliverAndMarkSuccess(delivery);
+            } catch (Exception ex) {
+                log.error(
+                        "Unexpected error processing delivery: {}",
+                        delivery.getId(),
+                        ex
+                );
+            }
         }
+    }
+    @Transactional
+    public void recoverStaleDeliveries(OffsetDateTime cutoffTime) {
+        List<Delivery> staleDeliveries =
+                deliveryRepository.findByStatusAndProcessingStartedAtLessThanEqual(
+                        DeliveryStatus.PROCESSING,
+                        cutoffTime
+                );
+
+        for (Delivery delivery : staleDeliveries) {
+            delivery.recoverStaleProcessing();
+        }
+
+        deliveryRepository.saveAll(staleDeliveries);
     }
 }

@@ -2,14 +2,33 @@ package com.hookflow.worker;
 import com.hookflow.service.DeliveryProcessingService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.time.OffsetDateTime;
 @Component
 public class DeliveryWorker {
+    private static final Logger log =
+            LoggerFactory.getLogger(DeliveryWorker.class);
+    @Value("${hookflow.worker.batch-size:10}")
+    private int batchSize;
+    @Value("${hookflow.worker.processing-timeout-minutes:5}")
+    private int processingTimeoutMinutes;
     private final DeliveryProcessingService deliveryProcessingService;
     public DeliveryWorker(DeliveryProcessingService deliveryProcessingService){
         this.deliveryProcessingService = deliveryProcessingService;
     }
-    @Scheduled(fixedDelay = 5000)
+    @Scheduled(fixedDelayString = "${hookflow.worker.fixed-delay:5000}")
     public void processPendingDeliveries(){
-        deliveryProcessingService.processBatch(10);
+        log.info("Starting scheduled delivery processing");
+        deliveryProcessingService.processBatch(batchSize);
+    }
+    @Scheduled(fixedDelayString = "${hookflow.worker.fixed-delay:5000}")
+    public void processDeliveries() {
+        log.info("Starting scheduled delivery processing");
+        OffsetDateTime cutoffTime =
+                OffsetDateTime.now().minusMinutes(processingTimeoutMinutes);
+        deliveryProcessingService.recoverStaleDeliveries(cutoffTime);
+        deliveryProcessingService.processBatch(batchSize);
     }
 }

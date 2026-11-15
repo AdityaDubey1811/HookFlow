@@ -10,8 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 import com.hookflow.service.DeliveryPersistenceService;
 import com.hookflow.config.RetryConfig;
 import java.time.OffsetDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @Service
 public class WebhookDeliveryService {
+    private static final Logger log =
+            LoggerFactory.getLogger(WebhookDeliveryService.class);
     private final RestClient restClient;
     private final DeliveryRepository deliveryRepository;
     private final DeliveryPersistenceService deliveryPersistenceService;
@@ -55,6 +59,12 @@ public class WebhookDeliveryService {
             handleFailure(delivery, null, ex.getMessage());
         }
         deliveryPersistenceService.saveDeliveryResult(delivery);
+        log.info(
+                "Delivery succeeded: id={}, attempts={}, httpStatus={}",
+                delivery.getId(),
+                delivery.getAttemptCount(),
+                delivery.getLastHttpStatus()
+        );
     }
     private void handleFailure(
             Delivery delivery,
@@ -70,5 +80,12 @@ public class WebhookDeliveryService {
                     error
             );
         }
+        log.warn(
+                "Delivery failed: id={}, attempts={}, httpStatus={}, error={}",
+                delivery.getId(),
+                delivery.getAttemptCount(),
+                httpStatus,
+                error
+        );
     }
 }

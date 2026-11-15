@@ -95,15 +95,18 @@ public class Delivery {
     }
     public void markAsProcessing() {
         this.status = DeliveryStatus.PROCESSING;
+        this.processingStartedAt = OffsetDateTime.now();
     }
     public void markAsDelivered() {
         this.status = DeliveryStatus.DELIVERED;
+        this.processingStartedAt = null;
     }
     public void markAsFailed(Integer httpStatus, String error) {
         this.status = DeliveryStatus.FAILED;
         this.lastHttpStatus = httpStatus;
         this.lastError = error;
         this.nextAttemptAt = null;
+        this.processingStartedAt = null;
     }
     public void incrementAttemptCount() {
         this.attemptCount++;
@@ -112,11 +115,22 @@ public class Delivery {
         this.status = DeliveryStatus.PENDING;
         this.nextAttemptAt = retryAt;
         this.lastError = error;
+        this.processingStartedAt = null;
     }
     public void clearRetrySchedule() {
         this.nextAttemptAt = null;
     }
     public void setLastHttpStatus(Integer lastHttpStatus) {
         this.lastHttpStatus = lastHttpStatus;
+    }
+    @Column(name = "processing_started_at")
+    private OffsetDateTime processingStartedAt;
+    public OffsetDateTime getProcessingStartedAt() {
+        return processingStartedAt;
+    }
+    public void recoverStaleProcessing() {
+        this.status = DeliveryStatus.PENDING;
+        this.processingStartedAt = null;
+        this.nextAttemptAt = null;
     }
 }

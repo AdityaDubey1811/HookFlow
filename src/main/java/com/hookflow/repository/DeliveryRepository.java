@@ -44,8 +44,16 @@ public interface DeliveryRepository extends JpaRepository<Delivery,UUID>{
     List<Delivery> findWithEventAndEndpointByIdIn(
             @Param("ids") List<UUID> ids
     );
-    List<Delivery> findByStatusAndProcessingStartedAtLessThanEqual(
-            DeliveryStatus status,
-            OffsetDateTime cutoffTime
+    @Query(value = """
+    SELECT * FROM delivery
+    WHERE status = 'PROCESSING'
+    AND processing_started_at <= :cutoffTime
+    ORDER BY processing_started_at ASC
+    LIMIT :batchSize
+    FOR UPDATE SKIP LOCKED
+    """, nativeQuery = true)
+    List<Delivery> findStaleDeliveries(
+            @Param("cutoffTime") OffsetDateTime cutoffTime,
+            @Param("batchSize") int batchSize
     );
 }

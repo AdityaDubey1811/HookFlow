@@ -14,6 +14,8 @@ public class DeliveryWorker {
     private int batchSize;
     @Value("${hookflow.worker.processing-timeout-minutes:5}")
     private int processingTimeoutMinutes;
+    @Value("${hookflow.worker.recovery-batch-size:10}")
+    private int recoveryBatchSize;
     private final DeliveryProcessingService deliveryProcessingService;
     public DeliveryWorker(DeliveryProcessingService deliveryProcessingService){
         this.deliveryProcessingService = deliveryProcessingService;
@@ -28,7 +30,7 @@ public class DeliveryWorker {
         log.info("Starting scheduled delivery processing");
         OffsetDateTime cutoffTime =
                 OffsetDateTime.now().minusMinutes(processingTimeoutMinutes);
-        deliveryProcessingService.recoverStaleDeliveries(cutoffTime);
+        deliveryProcessingService.recoverStaleDeliveries(cutoffTime,recoveryBatchSize);
         deliveryProcessingService.processBatch(batchSize);
     }
 }

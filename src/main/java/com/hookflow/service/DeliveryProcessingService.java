@@ -71,17 +71,27 @@ public class DeliveryProcessingService {
         }
     }
     @Transactional
-    public void recoverStaleDeliveries(OffsetDateTime cutoffTime) {
+    public void recoverStaleDeliveries(OffsetDateTime cutoffTime, int batchSize) {
+        if (batchSize <= 0) {
+            throw new IllegalArgumentException(
+                    "Recovery batch size must be greater than zero"
+            );
+        }
         List<Delivery> staleDeliveries =
-                deliveryRepository.findByStatusAndProcessingStartedAtLessThanEqual(
-                        DeliveryStatus.PROCESSING,
-                        cutoffTime
+                deliveryRepository.findStaleDeliveries(
+                        cutoffTime,
+                        batchSize
                 );
+        log.info("Found {} stale deliveries for recovery", staleDeliveries.size());
 
+        if (staleDeliveries.isEmpty()) {
+            return;
+        }
         for (Delivery delivery : staleDeliveries) {
             delivery.recoverStaleProcessing();
         }
 
         deliveryRepository.saveAll(staleDeliveries);
+        log.info("Recovered {} stale deliveries", staleDeliveries.size());
     }
 }

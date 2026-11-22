@@ -83,14 +83,13 @@ public class DeliveryProcessingService {
                         batchSize
                 );
         log.info("Found {} stale deliveries for recovery", staleDeliveries.size());
-
         if (staleDeliveries.isEmpty()) {
             return;
         }
         for (Delivery delivery : staleDeliveries) {
+            log.info("Recovering stale delivery: {}", delivery.getId());
             delivery.recoverStaleProcessing();
         }
-
         deliveryRepository.saveAll(staleDeliveries);
         log.info("Recovered {} stale deliveries", staleDeliveries.size());
     }

@@ -21,11 +21,6 @@ public class DeliveryWorker {
         this.deliveryProcessingService = deliveryProcessingService;
     }
     @Scheduled(fixedDelayString = "${hookflow.worker.fixed-delay:5000}")
-    public void processPendingDeliveries(){
-        log.info("Starting scheduled delivery processing");
-        deliveryProcessingService.processBatch(batchSize);
-    }
-    @Scheduled(fixedDelayString = "${hookflow.worker.fixed-delay:5000}")
     public void processDeliveries() {
         log.info("Starting scheduled delivery processing");
         OffsetDateTime cutoffTime =

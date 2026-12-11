@@ -71,4 +71,7 @@ public class WebhookEndpoint {
     public void activate() {
         this.active = true;
     }
+    public String getSecret() {
+        return secret;
+    }
 }

@@ -22,6 +22,21 @@ public class DeliveryWorker {
     }
     @Scheduled(fixedDelayString = "${hookflow.worker.fixed-delay:5000}")
     public void processDeliveries() {
+        if (recoveryBatchSize <= 0) {
+            throw new IllegalArgumentException(
+                    "Recovery batch size must be greater than zero"
+            );
+        }
+        if (batchSize <= 0) {
+            throw new IllegalArgumentException(
+                    "Worker batch size must be greater than zero"
+            );
+        }
+        if (processingTimeoutMinutes <= 0) {
+            throw new IllegalArgumentException(
+                    "Processing timeout must be greater than zero"
+            );
+        }
         log.info("Starting scheduled delivery processing");
         OffsetDateTime cutoffTime =
                 OffsetDateTime.now().minusMinutes(processingTimeoutMinutes);

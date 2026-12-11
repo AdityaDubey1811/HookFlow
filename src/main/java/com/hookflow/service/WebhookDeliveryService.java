@@ -12,6 +12,7 @@ import com.hookflow.config.RetryConfig;
 import java.time.OffsetDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.hookflow.service.HmacSignatureService;
 @Service
 public class WebhookDeliveryService {
     private static final Logger log =
@@ -20,17 +21,23 @@ public class WebhookDeliveryService {
     private final DeliveryRepository deliveryRepository;
     private final DeliveryPersistenceService deliveryPersistenceService;
     private final RetryConfig retryConfig;
+    private final HmacSignatureService hmacSignatureService;
     public WebhookDeliveryService(RestClient restClient,
                                   DeliveryRepository deliveryRepository,
                                   DeliveryPersistenceService deliveryPersistenceService,
-                                  RetryConfig retryConfig){
+                                  RetryConfig retryConfig,
+                                  HmacSignatureService hmacSignatureService){
         this.restClient = restClient;
         this.deliveryRepository = deliveryRepository;
         this.deliveryPersistenceService = deliveryPersistenceService;
         this.retryConfig = retryConfig;
+        this.hmacSignatureService = hmacSignatureService;
     }
-    public int sendWebhook(String targetUrl, String payload) {
-
+    public int sendWebhook(String targetUrl, String payload,String secret) {
+        String signature = hmacSignatureService.generateSignature(
+                payload,
+                secret
+        );
         return restClient.post()
                 .uri(targetUrl)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -44,8 +51,9 @@ public class WebhookDeliveryService {
 
         String targetUrl = delivery.getEndpoint().getUrl();
         String payload = delivery.getEvent().getPayload();
+        String secret = delivery.getEndpoint().getSecret();
 
-        return sendWebhook(targetUrl, payload);
+        return sendWebhook(targetUrl, payload, secret);
     }
     public void deliverAndMarkSuccess(Delivery delivery) {
         delivery.incrementAttemptCount();

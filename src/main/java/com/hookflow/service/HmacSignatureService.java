@@ -8,6 +8,11 @@ import java.util.HexFormat;
 @Service
 public class HmacSignatureService {
     public String generateSignature(String payload, String secret) {
+        if (payload == null || secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Payload and a non-empty secret are required"
+            );
+        }
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             SecretKeySpec secretKey = new SecretKeySpec(
@@ -20,5 +25,19 @@ public class HmacSignatureService {
         } catch (Exception ex) {
             throw new IllegalStateException("Failed to generate HMAC signature", ex);
         }
+    }
+    public boolean verifySignature(
+            String payload,
+            String secret,
+            String providedSignature
+    ) {
+        if (providedSignature == null || providedSignature.isBlank()) {
+            return false;
+        }
+        String expectedSignature = generateSignature(payload, secret);
+        return java.security.MessageDigest.isEqual(
+                expectedSignature.getBytes(StandardCharsets.UTF_8),
+                providedSignature.getBytes(StandardCharsets.UTF_8)
+        );
     }
 }

@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.hookflow.service.HmacSignatureService;
+import java.time.OffsetDateTime;
 @Service
 public class WebhookDeliveryService {
     private static final Logger log =
@@ -34,13 +35,18 @@ public class WebhookDeliveryService {
         this.hmacSignatureService = hmacSignatureService;
     }
     public int sendWebhook(String targetUrl, String payload,String secret) {
+        String timestamp = OffsetDateTime.now().toString();
+
         String signature = hmacSignatureService.generateSignature(
-                payload,
+                timestamp + "." + payload,
                 secret
         );
         return restClient.post()
                 .uri(targetUrl)
                 .contentType(MediaType.APPLICATION_JSON)
+                .header("X-HookFlow-Signature", "sha256=" + signature)
+                .header("X-HookFlow-Timestamp", OffsetDateTime.now().toString())
+                .header("X-HookFlow-Timestamp", timestamp)
                 .body(payload)
                 .retrieve()
                 .toBodilessEntity()

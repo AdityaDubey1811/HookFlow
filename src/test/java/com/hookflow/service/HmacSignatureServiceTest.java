@@ -156,4 +156,66 @@ class HmacSignatureServiceTest {
                 )
         );
     }
+    @Test
+    void shouldGenerateDifferentSignaturesForDifferentTimestamps() {
+        HmacSignatureService service = new HmacSignatureService();
+
+        String payload = "{\"event\":\"test\"}";
+        String secret = "my-secret";
+        String signature1 = service.generateSignature(
+                "2026-12-18T10:00:00Z" + "." + payload, secret
+        );
+        String signature2 = service.generateSignature(
+                "2026-12-18T10:01:00Z" + "." + payload, secret
+        );
+
+        assertNotEquals(signature1, signature2);
+    }
+    @Test
+    void shouldVerifySignatureWithTimestampAndPayload() {
+        HmacSignatureService service = new HmacSignatureService();
+
+        String timestamp = "2026-12-18T10:00:00Z";
+        String payload = "{\"event\":\"test\"}";
+        String secret = "my-secret";
+        String signature = service.generateSignature(
+                timestamp + "." + payload, secret
+        );
+
+        assertTrue(service.verifySignature(
+                timestamp + "." + payload, secret, signature
+        ));
+    }
+    @Test
+    void shouldRejectSignatureWhenTimestampIsModified() {
+        HmacSignatureService service = new HmacSignatureService();
+
+        String timestamp = "2026-12-18T10:00:00Z";
+        String modifiedTimestamp = "2026-12-18T10:01:00Z";
+        String payload = "{\"event\":\"test\"}";
+        String secret = "my-secret";
+        String signature = service.generateSignature(
+                timestamp + "." + payload, secret
+        );
+
+        assertFalse(service.verifySignature(
+                modifiedTimestamp + "." + payload, secret, signature
+        ));
+    }
+    @Test
+    void shouldRejectSignatureWhenPayloadIsModified() {
+        HmacSignatureService service = new HmacSignatureService();
+
+        String timestamp = "2026-12-18T10:00:00Z";
+        String payload = "{\"event\":\"test\"}";
+        String modifiedPayload = "{\"event\":\"modified\"}";
+        String secret = "my-secret";
+        String signature = service.generateSignature(
+                timestamp + "." + payload, secret
+        );
+
+        assertFalse(service.verifySignature(
+                timestamp + "." + modifiedPayload, secret, signature
+        ));
+    }
 }

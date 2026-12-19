@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.hookflow.service.HmacSignatureService;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 @Service
 public class WebhookDeliveryService {
     private static final Logger log =
@@ -35,7 +36,7 @@ public class WebhookDeliveryService {
         this.hmacSignatureService = hmacSignatureService;
     }
     public int sendWebhook(String targetUrl, String payload,String secret) {
-        String timestamp = OffsetDateTime.now().toString();
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC).toString();
 
         String signature = hmacSignatureService.generateSignature(
                 timestamp + "." + payload,

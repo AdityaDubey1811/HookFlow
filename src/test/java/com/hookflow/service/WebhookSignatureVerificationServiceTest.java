@@ -162,4 +162,107 @@ public class WebhookSignatureVerificationServiceTest {
                 "invalid-prefix=abc123"
         ));
     }
+    @Test
+    void shouldRejectNullPayload() {
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(
+                        new HmacSignatureService()
+                );
+
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC).toString();
+
+        assertFalse(service.verifyWebhookSignature(
+                timestamp, null, "my-secret", "sha256=abc123"
+        ));
+    }
+
+    @Test
+    void shouldRejectNullSecret() {
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(
+                        new HmacSignatureService()
+                );
+
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC).toString();
+
+        assertFalse(service.verifyWebhookSignature(
+                timestamp, "{\"event\":\"test\"}", null, "sha256=abc123"
+        ));
+    }
+
+    @Test
+    void shouldRejectBlankSecret() {
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(
+                        new HmacSignatureService()
+                );
+
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC).toString();
+
+        assertFalse(service.verifyWebhookSignature(
+                timestamp, "{\"event\":\"test\"}", " ", "sha256=abc123"
+        ));
+    }
+    @Test
+    void shouldRejectExpiredWebhookSignature() {
+        HmacSignatureService hmacService = new HmacSignatureService();
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(hmacService);
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC)
+                .minusMinutes(10)
+                .toString();
+        String payload = "{\"event\":\"payment.completed\"}";
+        String secret = "my-secret";
+
+        String signature = "sha256=" + hmacService.generateSignature(
+                timestamp + "." + payload, secret
+        );
+        assertFalse(service.verifyWebhookSignature(
+                timestamp, payload, secret, signature
+        ));
+    }
+    @Test
+    void shouldRejectFutureDatedWebhookSignature() {
+        HmacSignatureService hmacService = new HmacSignatureService();
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(hmacService);
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC)
+                .plusMinutes(10)
+                .toString();
+        String payload = "{\"event\":\"payment.completed\"}";
+        String secret = "my-secret";
+        String signature = "sha256=" + hmacService.generateSignature(
+                timestamp + "." + payload, secret
+        );
+        assertFalse(service.verifyWebhookSignature(
+                timestamp, payload, secret, signature
+        ));
+    }
+    @Test
+    void shouldRejectBlankTimestamp() {
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(
+                        new HmacSignatureService()
+                );
+        assertFalse(service.verifyWebhookSignature(
+                " ",
+                "{\"event\":\"payment.completed\"}",
+                "my-secret",
+                "sha256=abc123"
+        ));
+    }
+    @Test
+    void shouldRejectBlankSignature() {
+        WebhookSignatureVerificationService service =
+                new WebhookSignatureVerificationService(
+                        new HmacSignatureService()
+                );
+        String timestamp = OffsetDateTime.now(ZoneOffset.UTC).toString();
+        assertFalse(service.verifyWebhookSignature(
+                timestamp,
+                "{\"event\":\"payment.completed\"}",
+                "my-secret",
+                " "
+        ));
+    }
 }

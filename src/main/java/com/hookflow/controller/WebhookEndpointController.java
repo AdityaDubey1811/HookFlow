@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
+import com.hookflow.dto.CreateWebhookEndpointResponse;
 @RestController
 @RequestMapping("/api/webhook-endpoints")
 public class WebhookEndpointController {
@@ -22,10 +23,10 @@ public class WebhookEndpointController {
         this.webhookEndpointService = webhookEndpointService;
     }
     @PostMapping
-    public ResponseEntity<WebhookEndpointResponse> createEndpoint(
+    public ResponseEntity<CreateWebhookEndpointResponse> createEndpoint(
             @Valid @RequestBody CreateWebhookEndpointRequest request
     ){
-        WebhookEndpointResponse response = webhookEndpointService.createEndpoint(request);
+        CreateWebhookEndpointResponse response = webhookEndpointService.createEndpoint(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);

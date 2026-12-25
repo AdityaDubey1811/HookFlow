@@ -16,6 +16,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import com.hookflow.exception.ResourceNotFoundException;
+import com.hookflow.dto.CreateWebhookEndpointResponse;
 
 @Service
 public class WebhookEndpointService {
@@ -33,7 +34,7 @@ public class WebhookEndpointService {
     }
 
     @Transactional
-    public WebhookEndpointResponse createEndpoint(
+    public CreateWebhookEndpointResponse createEndpoint(
             CreateWebhookEndpointRequest request
     ) {
         URI uri;
@@ -79,13 +80,14 @@ public class WebhookEndpointService {
 
         entityManager.refresh(saved);
 
-        return new WebhookEndpointResponse(
+        return new CreateWebhookEndpointResponse(
                 saved.getId(),
                 saved.getUrl(),
                 saved.getDescription(),
                 List.copyOf(Arrays.asList(saved.getSubscribedEventTypes())),
                 saved.isActive(),
-                saved.getCreatedAt()
+                saved.getCreatedAt(),
+                saved.getSecret()
         );
     }
     @Transactional(readOnly = true)
